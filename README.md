@@ -6,16 +6,33 @@ Times are for Kyiv. The schedule describes planned outages. It does not measure
 power at any address. The widget fetches on demand and keeps the last successful
 result in memory if a refresh fails.
 
-## Install locally
+## Install
 
-Requires Omarchy Shell, Python 3, system timezone data, `curl`, and GNU `timeout`.
-From this checkout:
+Requires Omarchy Shell with bar widget support, Python 3, system timezone data,
+`curl`, and GNU `timeout`. Installation uses Omarchy's plugin manager and
+requires no administrator privileges.
 
 ```sh
-install -d ~/.config/omarchy/plugins/levan.lviv-power/i18n
-install -m 644 manifest.json BarWidget.qml fetch.py ~/.config/omarchy/plugins/levan.lviv-power/
-install -m 644 i18n/*.json ~/.config/omarchy/plugins/levan.lviv-power/i18n/
-omarchy plugin enable levan.lviv-power --section centerEnd --index 0
+omarchy plugin add https://github.com/alevyt/omarchy-lviv-power --enable
+```
+
+The widget starts to the right of the clock. If you already installed an
+earlier local copy, the plugin manager will report a duplicate ID. If you have
+local edits to keep, back up that copy before removing it and installing from
+GitHub.
+
+## Disable or remove
+
+Hide the widget while keeping its installed files:
+
+```sh
+omarchy plugin disable levan.lviv-power
+```
+
+To uninstall it, review the removal prompt:
+
+```sh
+omarchy plugin remove levan.lviv-power
 ```
 
 ## Move the widget
@@ -36,4 +53,17 @@ python3 -B -m unittest
 python3 fetch.py
 ```
 
-[Official outage site](https://poweron.loe.lviv.ua/)
+## Data source and privacy
+
+Opening the popup makes an HTTPS request to the public Lvivoblenergo schedule
+feed. It sends no address or account information and needs no API key. The
+widget makes no background requests, and fetched schedules are held in
+memory for the current shell session.
+
+[Official outage site](https://poweron.loe.lviv.ua/) ·
+[Public schedule feed](https://api.loe.lviv.ua/api/menus?page=1&type=photo-grafic)
+
+## License
+
+The plugin code is available under the [MIT License](LICENSE).
+Lvivoblenergo provides the outage schedules.
