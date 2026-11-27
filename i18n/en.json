@@ -1,0 +1,12 @@
+{
+  "title": "Lviv outage schedule",
+  "loading": "Fetching the published schedule…",
+  "error": "Couldn’t refresh the schedule.",
+  "cached": "Couldn’t refresh. Showing the last fetched schedule.",
+  "noToday": "No schedule for today was published in the feed.",
+  "empty": "No current schedule was published in the feed.",
+  "published": "Published %1 · Kyiv time",
+  "group": "Group %1",
+  "clear": "No outage scheduled",
+  "unknown": "Schedule unavailable"
+}

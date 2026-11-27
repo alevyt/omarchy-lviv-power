@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "levan.lviv-power",
+  "name": "Lviv Power",
+  "version": "1.0.0",
+  "author": "Levan",
+  "description": "Published Lvivoblenergo schedules for all hourly outage groups",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Lviv Power",
+    "description": "Open the published outage schedule for all groups",
+    "category": "Info",
+    "allowMultiple": false
+  }
+}
