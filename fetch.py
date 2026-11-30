@@ -62,7 +62,8 @@ def parse_day(html, expected_date):
 
 
 def parse_schedule(payload, today: date):
-    items = payload["hydra:member"][0]["menuItems"]
+    menus = payload if isinstance(payload, list) else payload["hydra:member"]
+    items = menus[0]["menuItems"]
     if not isinstance(items, list) or len(items) > 32:
         raise ValueError("Unexpected schedule menu")
     current = {item["name"]: item for item in items if item["name"] in ("Today", "Tomorrow")}
