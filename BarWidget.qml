@@ -1,13 +1,18 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell.Io
-import qs.Commons
-import qs.Ui
+import qs.Commons as Commons
+import qs.Ui as Ui
 
-BarWidget {
+Ui.BarWidget {
   id: root
   moduleName: "levan.lviv-power"
-  implicitWidth: button.implicitWidth
-  implicitHeight: button.implicitHeight
+  implicitWidth: root.vertical ? root.barSize : button.implicitWidth
+  implicitHeight: root.vertical ? button.implicitHeight : root.barSize
+
+  readonly property var popupColors: Commons.Color.popups
+  readonly property var themeFont: Commons.Style.font
 
   property bool opened: false
   property bool failed: false
@@ -32,12 +37,12 @@ BarWidget {
 
   component Label: Text {
     textFormat: Text.PlainText
-    color: Color.popups.text
-    font.family: Style.font.family
-    font.pixelSize: Style.font.body
+    color: root.popupColors.text
+    font.family: root.themeFont.family
+    font.pixelSize: root.themeFont.body
   }
 
-  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
   Process {
     id: fetch
@@ -57,7 +62,7 @@ BarWidget {
     }
   }
 
-  BarIconButton {
+  Ui.BarIconButton {
     id: button
     anchors.fill: parent
     bar: root.bar
@@ -71,17 +76,17 @@ BarWidget {
     }
   }
 
-  KeyboardPanel {
+  Ui.KeyboardPanel {
     id: panel
     anchorItem: button
     bar: root.bar
     owner: root
     open: root.opened
     focusTarget: loadedContent
-    contentWidth: fittedContentWidth(Style.space(390))
+    contentWidth: fittedContentWidth(Commons.Style.space(390))
     contentHeight: fittedContentHeight(loadedContentHeight)
 
-    content: PanelKeyCatcher {
+    content: Ui.PanelKeyCatcher {
       anchors.fill: parent
       implicitHeight: body.implicitHeight
       onCloseRequested: root.close()
@@ -96,11 +101,11 @@ BarWidget {
         Column {
           id: body
           width: parent.width
-          spacing: Style.space(8)
+          spacing: Commons.Style.space(8)
 
           Label {
             text: strings.t("title")
-            font.pixelSize: Style.font.title
+            font.pixelSize: root.themeFont.title
             font.bold: true
           }
 
@@ -120,38 +125,40 @@ BarWidget {
           Repeater {
             model: root.schedule ? root.schedule.days : []
             delegate: Column {
+              id: day
               required property var modelData
               width: body.width
-              spacing: Style.space(4)
+              spacing: Commons.Style.space(4)
 
               Label {
-                text: modelData.date
+                text: day.modelData.date
                 font.bold: true
               }
 
               Label {
-                visible: modelData.published !== ""
-                text: strings.t("published").arg(modelData.published)
-                font.pixelSize: Style.font.bodySmall
+                visible: day.modelData.published !== ""
+                text: strings.t("published").arg(day.modelData.published)
+                font.pixelSize: root.themeFont.bodySmall
               }
 
               Repeater {
-                model: modelData.rows
+                model: day.modelData.rows
                 delegate: Row {
+                  id: groupRow
                   required property var modelData
                   width: body.width
-                  spacing: Style.space(8)
+                  spacing: Commons.Style.space(8)
 
                   Label {
-                    width: Style.space(83)
-                    text: strings.t("group").arg(modelData.group)
+                    width: Commons.Style.space(83)
+                    text: strings.t("group").arg(groupRow.modelData.group)
                   }
 
                   Label {
-                    width: parent.width - Style.space(91)
+                    width: parent.width - Commons.Style.space(91)
                     wrapMode: Text.WordWrap
-                    text: modelData.status === "clear" || modelData.status === "unknown"
-                      ? strings.t(modelData.status) : modelData.status
+                    text: groupRow.modelData.status === "clear" || groupRow.modelData.status === "unknown"
+                      ? strings.t(groupRow.modelData.status) : groupRow.modelData.status
                   }
                 }
               }
