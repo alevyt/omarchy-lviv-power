@@ -6,6 +6,14 @@ Times are for Kyiv. The schedule describes planned outages. It does not measure
 power at any address. The widget fetches on demand and keeps the last successful
 result in memory if a refresh fails.
 
+Choose your outage group above the schedule to highlight its row on every
+published day. The widget saves your choice locally. Open the group picker
+again to choose another group or clear the selection.
+
+If you don’t know your group, open the picker and select **Find my group by
+address**. Search for your settlement and street, then enter your building
+number and confirm a result to save that group.
+
 ## Install
 
 Requires Omarchy Shell with bar widget support, Python 3, system timezone data,
@@ -59,6 +67,10 @@ Opening the popup makes an HTTPS request to the public Lvivoblenergo schedule
 feed. It sends no address or account information and needs no API key. The
 widget makes no background requests, and fetched schedules are held in
 memory for the current shell session.
+
+Address searches send the entered search terms and selected address identifiers
+to Lvivoblenergo’s address directory when you select **Search** or press Enter.
+The widget saves only the chosen group locally.
 
 [Official outage site](https://poweron.loe.lviv.ua/) ·
 [Public schedule feed](https://api.loe.lviv.ua/api/menus?page=1&type=photo-grafic)

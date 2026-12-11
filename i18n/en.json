@@ -7,6 +7,22 @@
   "empty": "No current schedule was published in the feed.",
   "published": "Published %1 · Kyiv time",
   "group": "Group %1",
+  "chooseGroup": "Choose your outage group",
+  "yourGroup": "Your outage group · %1",
+  "clearGroup": "Clear group selection",
   "clear": "No outage scheduled",
-  "unknown": "Schedule unavailable"
+  "unknown": "Schedule unavailable",
+  "lookup.open": "Find my group by address",
+  "lookup.city": "Settlement name",
+  "lookup.street": "Street name",
+  "lookup.building": "Building number",
+  "lookup.search": "Search",
+  "lookup.back": "Back",
+  "lookup.loading": "Searching the address directory…",
+  "lookup.error": "Couldn’t search the address directory. Try again.",
+  "lookup.noMatches": "No matches. Check the spelling or enter a different name.",
+  "lookup.noGroup": "No hourly outage group was found for this building. Check the building number.",
+  "lookup.refine": "More matches are available. Enter a more specific name.",
+  "lookup.multiple": "This building has multiple groups. Choose the one that applies to you.",
+  "lookup.useGroup": "Use group %1"
 }
