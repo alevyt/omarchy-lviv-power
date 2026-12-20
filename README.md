@@ -1,5 +1,7 @@
 # Lviv Power for Omarchy
 
+![Lviv Power showing two days of planned outages for all 12 groups](preview.png)
+
 Click the lightbulb in the Omarchy bar to fetch Lvivoblenergo’s hourly outage
 schedule for all 12 groups. The panel shows today and tomorrow when published.
 Times are for Kyiv. The schedule describes planned outages. It does not measure
