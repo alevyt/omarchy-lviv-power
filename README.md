@@ -6,6 +6,11 @@ Times are for Kyiv. The schedule describes planned outages. It does not measure
 power at any address. The widget fetches on demand and keeps the last successful
 result in memory if a refresh fails.
 
+Red blocks mark planned outages. The blue line shows the current Kyiv time.
+Hover over a row for exact intervals. Stripes indicate missing information.
+Tomorrow’s schedule continues to the right of today’s when available. Use the refresh
+button to check for updates.
+
 Choose your outage group above the schedule to highlight its row on every
 published day. The widget saves your choice locally. Open the group picker
 again to choose another group or clear the selection.

@@ -1,5 +1,5 @@
 {
-  "title": "Lviv outage schedule",
+  "title": "Lviv Power",
   "loading": "Fetching the published schedule…",
   "error": "Couldn’t refresh the schedule.",
   "cached": "Couldn’t refresh. Showing the last fetched schedule.",
@@ -24,5 +24,17 @@
   "lookup.noGroup": "No hourly outage group was found for this building. Check the building number.",
   "lookup.refine": "More matches are available. Enter a more specific name.",
   "lookup.multiple": "This building has multiple groups. Choose the one that applies to you.",
-  "lookup.useGroup": "Use group %1"
+  "lookup.useGroup": "Use group %1",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "next": "Next outage in %1",
+  "ends": "Scheduled outage ends in %1",
+  "duration": "%1h %2m",
+  "available": "Available",
+  "outage": "Planned outage",
+  "done": "No more outages scheduled",
+  "refresh": "Refresh",
+  "detail": "%1 · %2",
+  "kyiv": "Kyiv time",
+  "allClear": "All groups clear"
 }

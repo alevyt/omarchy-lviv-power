@@ -12,6 +12,7 @@ QtObject {
 
   property Settings storage: Settings {
     id: saved
+    location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/levan.lviv-power.ini"
     category: "levan.lviv-power"
     property string group: ""
   }
