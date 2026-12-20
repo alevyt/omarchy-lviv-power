@@ -2,27 +2,30 @@
 
 import json
 import re
-import subprocess
 import sys
+from contextlib import closing
+from http.client import HTTPException, HTTPSConnection
+from urllib.parse import urlencode
 
 from fetch import GROUPS
 
-API = "https://power-api.loe.lviv.ua/api"
+HOST = "power-api.loe.lviv.ua"
 MAX_BYTES = 1024 * 1024
 MAX_MATCHES = 12
 
 
 def request(resource, **filters):
-    command = [
-        "curl", "-q", "--fail", "--silent", "--proto", "=https", "--max-time", "10",
-        "--max-filesize", str(MAX_BYTES), "--header", "Accept: application/json",
-        "--get", "--data", "pagination=false",
-    ]
-    for key, value in filters.items():
-        command.extend(("--data-urlencode", f"{key}={value}"))
-    payload = json.loads(subprocess.run(
-        [*command, f"{API}/{resource}"], check=True, capture_output=True, timeout=12,
-    ).stdout)
+    query = urlencode({"pagination": "false", **filters})
+    # Connect directly to the directory and never follow redirects with address data.
+    with closing(HTTPSConnection(HOST, timeout=10)) as connection:
+        connection.request("GET", f"/api/{resource}?{query}", headers={"Accept": "application/json"})
+        with connection.getresponse() as response:
+            if response.status != 200:
+                raise ValueError("Directory request failed")
+            data = response.read(MAX_BYTES + 1)
+            if len(data) > MAX_BYTES:
+                raise ValueError("Directory response too large")
+    payload = json.loads(data)
     rows = payload.get("hydra:member", payload.get("member")) if isinstance(payload, dict) else payload
     if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
         raise ValueError("Unexpected address directory response")
@@ -79,8 +82,18 @@ def lookup(step, query, *ids):
     raise ValueError("Invalid lookup step")
 
 
+def read_lookup(stream):
+    data = stream.read(4097)
+    if len(data) > 4096:
+        raise ValueError("Lookup input too large")
+    args = json.loads(data.decode("utf-8"))
+    if not isinstance(args, list) or not 2 <= len(args) <= 4 or not all(isinstance(arg, str) for arg in args):
+        raise ValueError("Invalid lookup input")
+    return lookup(*args)
+
+
 if __name__ == "__main__":
     try:
-        print(json.dumps(lookup(*sys.argv[1:])))
-    except (subprocess.SubprocessError, OSError, TypeError, ValueError):
-        raise SystemExit("Could not read the Lvivoblenergo address directory")
+        print(json.dumps(read_lookup(sys.stdin.buffer)))
+    except (HTTPException, OSError, TypeError, ValueError, RecursionError):
+        raise SystemExit("Could not read the Lvivoblenergo address directory") from None

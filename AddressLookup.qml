@@ -26,10 +26,11 @@ Column {
     if (request.running || !query.text.trim()) return
     failed = false
     result = null
-    const command = ["timeout", "15s", "python3", "-B", "./lookup.py", step, query.text.trim()]
-    if (city) command.push(String(city.id))
-    if (street) command.push(String(street.id))
-    request.command = command
+    const input = [step, query.text.trim()]
+    if (city) input.push(String(city.id))
+    if (street) input.push(String(street.id))
+    request.payload = JSON.stringify(input)
+    request.stdinEnabled = true
     request.running = true
   }
 
@@ -51,6 +52,13 @@ Column {
 
   Process {
     id: request
+    property string payload: ""
+    command: ["timeout", "15s", "python3", "-B", "./lookup.py"]
+    onStarted: {
+      request.write(request.payload)
+      request.payload = ""
+      request.stdinEnabled = false
+    }
     workingDirectory: decodeURIComponent(Qt.resolvedUrl(".").toString().slice(7))
     stdout: StdioCollector {
       onStreamFinished: {
