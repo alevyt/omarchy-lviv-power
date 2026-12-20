@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import "Timeline.js" as Timeline
-import Quickshell.Io
 import qs.Commons as Commons
 import qs.Ui as Ui
 import "." as Plugin
@@ -18,44 +17,23 @@ Ui.BarWidget {
   readonly property var themeFont: Commons.Style.font
 
   property bool opened: false
-  property bool failed: false
-  property var schedule: null
+  property bool compact: false
+  readonly property var feed: Plugin.Schedule
+  readonly property var schedule: feed.schedule
+  readonly property bool failed: feed.failed
+  readonly property int minute: feed.minute
+  readonly property var eventSlot: feed.slot
+  readonly property bool showCountdown: !!eventSlot && !failed && !feed.unknown
   readonly property bool popoutSwitchClosing: panel.popoutSwitchClosing
 
   function open() {
     if (opened) return
     opened = true
-    clock.running = true
-    refresh()
+    if (Date.now() - feed.lastAttempt > 60000) feed.refresh()
   }
 
-  function refresh() {
-    if (!fetch.running) {
-      failed = false
-      fetch.running = true
-    }
-  }
-
-  property string today: ""
-  property int minute: 0
-  Process {
-    id: clock
-    command: ["env", "TZ=Europe/Kyiv", "date", "+%F %H:%M"]
-    stdout: StdioCollector {
-      onStreamFinished: {
-        const parts = text.trim().split(" ")
-        if (parts.length !== 2) return
-        if (root.today && root.today !== parts[0]) root.refresh()
-        root.today = parts[0]
-        root.minute = Timeline.minutes(parts[1])
-      }
-    }
-  }
-  Timer {
-    interval: 10000
-    running: root.opened
-    repeat: true
-    onTriggered: clock.running = true
+  function duration(n) {
+    return strings.t("duration").arg(Math.floor(n / 60)).arg(n % 60)
   }
 
   function close() { opened = false }
@@ -80,30 +58,39 @@ Ui.BarWidget {
 
   Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
 
-  Process {
-    id: fetch
-    workingDirectory: decodeURIComponent(Qt.resolvedUrl(".").toString().slice(7))
-    command: ["timeout", "15s", "python3", "./fetch.py"]
-    stdout: StdioCollector {
-      onStreamFinished: {
-        try {
-          root.schedule = JSON.parse(text)
-        } catch (_) {
-          root.failed = true
-        }
-      }
-    }
-    onExited: function(exitCode, exitStatus) {
-      if (exitCode !== 0 || exitStatus !== 0) root.failed = true
-    }
-  }
-
   Ui.BarIconButton {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: "󰌵"
-    tooltipText: strings.t("title")
+    text: root.showCountdown && root.eventSlot.active ? "󰌶" : "󰌵"
+    active: root.showCountdown && (root.eventSlot.active || root.eventSlot.remaining <= root.feed.leadMinutes)
+    activeColor: root.eventSlot && root.eventSlot.active ? Commons.Color.urgent : Commons.Color.warning
+    labelText: {
+      if (root.vertical || !root.feed.group) return ""
+      if (root.showCountdown) {
+        const n = root.eventSlot.remaining
+        return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0")
+      }
+      return root.failed || root.feed.unknown ? "?" : ""
+    }
+    tooltipText: {
+      let tip = strings.t("title")
+      if (root.showCountdown)
+        tip += "\n" + strings.t(root.eventSlot.active ? "ends" : "next").arg(root.duration(root.eventSlot.remaining))
+      else if (root.failed || (root.feed.group && root.feed.unknown)) tip += "\n" + strings.t("unknown")
+      if (root.feed.tomorrow) tip += "\n" + strings.t("publishedTomorrow")
+      return tip
+    }
+    Rectangle {
+      visible: root.feed.tomorrow
+      width: Commons.Style.space(5)
+      height: width
+      radius: width / 2
+      anchors.top: parent.top
+      anchors.right: parent.right
+      anchors.margins: Commons.Style.space(2)
+      color: Commons.Color.accent
+    }
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.LeftButton) {
         if (root.opened) root.close()
@@ -165,16 +152,11 @@ Ui.BarWidget {
           width: parent.width
           spacing: Commons.Style.space(8)
 
-          readonly property string today: root.today || (root.schedule ? root.schedule.today : "")
-          readonly property var days: root.schedule ? root.schedule.days.filter(d => d.date >= today) : []
-          readonly property var current: days.find(d => d.date === today) || null
-          readonly property var tomorrow: days.find(d => d.date > today) || null
-          readonly property var selectedRow: current ? current.rows.find(r => r.group === Plugin.Preferences.group) : null
-          readonly property var slot: selectedRow ? Timeline.nextWindow(selectedRow.status, root.minute) : null
-          readonly property bool underway: !!slot && slot.start <= root.minute
-          function duration(n) {
-            return strings.t("duration").arg(Math.floor(n / 60)).arg(n % 60)
-          }
+          readonly property string today: root.feed.today
+          readonly property var days: root.feed.days
+          readonly property var current: root.feed.current
+          readonly property var selectedRow: root.feed.row
+          readonly property var slot: root.eventSlot
 
           Item {
             width: parent.width
@@ -186,13 +168,20 @@ Ui.BarWidget {
               font.bold: true
             }
             GroupButton {
+              visible: !!root.feed.group && !panelContent.choosingGroup
+              anchors.right: refreshButton.left
+              anchors.verticalCenter: parent.verticalCenter
+              text: strings.t(root.compact ? "allGroups" : "mine")
+              onClicked: root.compact = !root.compact
+            }
+            GroupButton {
               id: refreshButton
               anchors.right: parent.right
               text: "󰑐"
               bordered: false
-              enabled: !fetch.running
+              enabled: !root.feed.busy
               Accessible.name: strings.t("refresh")
-              onClicked: root.refresh()
+              onClicked: root.feed.refresh()
             }
           }
 
@@ -229,16 +218,23 @@ Ui.BarWidget {
                 font.pixelSize: root.themeFont.title
                 text: {
                   if (!body.current) return ""
+                  if (body.selectedRow && body.selectedRow.status === "unknown") return strings.t("unknown")
                   if (!body.selectedRow) return body.current.rows.every(r => r.status === "clear") ? strings.t("detail").arg(strings.t("today")).arg(strings.t("allClear")) : ""
                   if (!body.slot) return strings.t("detail").arg(strings.t("today")).arg(strings.t(["unknown","clear"].includes(body.selectedRow.status) ? body.selectedRow.status : "done"))
-                  return strings.t(body.underway ? "ends" : "next").arg(body.duration((body.underway ? body.slot.end : body.slot.start) - root.minute))
+                  return strings.t(body.slot.active ? "ends" : "next").arg(root.duration(body.slot.remaining))
                 }
               }
               Label {
                 visible: !!body.slot && !panelContent.choosingGroup
                 color: Commons.Color.urgent
                 font.bold: true
-                text: body.slot ? strings.t("detail").arg(body.slot.range).arg(body.duration(body.slot.end - body.slot.start)) : ""
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: {
+                  if (!body.slot) return ""
+                  const key = body.slot.start >= 1440 ? "tomorrow" : body.slot.end > 1440 ? "overnight" : "today"
+                  return strings.t("detail").arg(strings.t(key)).arg(strings.t("detail").arg(body.slot.range).arg(root.duration(body.slot.end - body.slot.start)))
+                }
               }
             }
           }
@@ -303,7 +299,7 @@ Ui.BarWidget {
             visible: text !== ""
             text: {
               if (root.failed) return strings.t(root.schedule && root.schedule.days.length ? "cached" : "error")
-              if (fetch.running) return strings.t("loading")
+              if (root.feed.busy) return strings.t("loading")
               if (!body.days.length) return strings.t("empty")
               if (!body.current) return strings.t("noToday")
               return ""
@@ -385,7 +381,8 @@ Ui.BarWidget {
                       y: chart.rowSize
                       width: parent.width
                       Repeater {
-                        model: chart.modelData.rows
+                        model: root.compact && root.feed.group
+                          ? chart.modelData.rows.filter(r => r.group === root.feed.group) : chart.modelData.rows
                         delegate: Rectangle {
                           id: band
                           required property var modelData
@@ -429,17 +426,34 @@ Ui.BarWidget {
                                 width: chart.span * (modelData.end - modelData.start) / 1440
                                 height: trackBar.height
                                 color: Commons.Color.urgent
-                                opacity: !chart.future && modelData.end <= root.minute ? 0.48 : 1
+                                readonly property bool ongoing: !chart.future && modelData.start <= root.minute && root.minute < modelData.end
+                                border.width: ongoing ? 1 : 0
+                                border.color: root.popupColors.text
+                                HoverHandler { id: blockHover }
+                                Controls.ToolTip.visible: blockHover.hovered
+                                Controls.ToolTip.delay: 120
+                                Controls.ToolTip.text: strings.t("detail").arg(modelData.range).arg(root.duration(modelData.end - modelData.start))
                               }
                             }
                           }
-                          HoverHandler { id: hover }
-                          Controls.ToolTip.visible: hover.hovered
-                          Controls.ToolTip.delay: 150
-                          Controls.ToolTip.text: strings.t("detail").arg(strings.t(chart.future ? "tomorrow" : "today") + " · " + strings.t("group").arg(modelData.group))
-                            .arg(unknown || modelData.status === "clear" ? strings.t(modelData.status) : modelData.status)
+                          HoverHandler {
+                            id: hover
+                            cursorShape: Qt.PointingHandCursor
+                          }
+                          TapHandler { onTapped: panelContent.chooseGroup(band.modelData.group) }
+                          Controls.ToolTip.visible: hover.hovered && (band.unknown || band.modelData.status === "clear")
+                          Controls.ToolTip.delay: 200
+                          Controls.ToolTip.text: strings.t(band.unknown ? "unknown" : "clear")
                         }
                       }
+                    }
+                    Rectangle {
+                      visible: !chart.future
+                      x: chart.leftInset
+                      y: chart.rowSize
+                      width: chart.span * root.minute / 1440
+                      height: rows.height
+                      color: Qt.alpha(Commons.Color.background, 0.40)
                     }
                     Rectangle {
                       visible: chart.index > 0

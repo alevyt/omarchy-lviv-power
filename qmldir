@@ -1,1 +1,2 @@
 singleton Preferences 1.0 Preferences.qml
+singleton Schedule 1.0 Schedule.qml

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "levan.lviv-power",
   "name": "Lviv Power",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Levan",
   "description": "Published Lvivoblenergo schedules for all hourly outage groups",
   "kinds": ["bar-widget"],

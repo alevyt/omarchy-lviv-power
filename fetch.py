@@ -69,11 +69,14 @@ def parse_schedule(payload, today: date):
     current = {item["name"]: item for item in items if item["name"] in ("Today", "Tomorrow")}
     days = []
     for offset, name in enumerate(("Today", "Tomorrow")):
-        item = current.get(name, {})
         expected = today + timedelta(days=offset)
-        day = parse_day(item.get("rawHtml"), expected) or parse_day(item.get("rawMobileHtml"), expected)
-        if day:
-            days.append(day)
+        # Around midnight the provider may not have rotated the menu labels yet.
+        for key in (name, "Tomorrow" if name == "Today" else "Today"):
+            item = current.get(key, {})
+            day = parse_day(item.get("rawHtml"), expected) or parse_day(item.get("rawMobileHtml"), expected)
+            if day:
+                days.append(day)
+                break
     return {"today": today.isoformat(), "days": days}
 
 

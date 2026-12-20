@@ -5,6 +5,14 @@ from fetch import GROUPS, parse_schedule
 
 
 class ScheduleTest(unittest.TestCase):
+    def test_midnight_before_menu_rotation(self):
+        def item(key, day):
+            return {"name": key, "rawHtml": f"<p>Графік погодинних відключень на {day}</p>"}
+        payload = [{"menuItems": [item("Today", "20.12.2026"), item("Tomorrow", "21.12.2026"),
+                                  item("Arhiv", "22.12.2026")]}]
+        result = parse_schedule(payload, date(2026, 12, 21))
+        self.assertEqual([d["date"] for d in result["days"]], ["2026-12-21"])
+
     def test_current_schedule_excludes_archive_and_markup(self):
         schedule = """
           <p>Графік погодинних відключень на 28.11.2026</p>
