@@ -77,7 +77,9 @@ memory for the current shell session.
 
 Address searches send the entered search terms and selected address identifiers
 to Lvivoblenergo’s address directory when you select **Search** or press Enter.
-The widget saves only the chosen group locally.
+The widget passes lookup data to Python over standard input. Python contacts
+the directory directly over HTTPS without following redirects or putting
+address details in command-line arguments. The widget saves only the chosen group locally.
 
 [Official outage site](https://poweron.loe.lviv.ua/) ·
 [Public schedule feed](https://api.loe.lviv.ua/api/menus?page=1&type=photo-grafic)
