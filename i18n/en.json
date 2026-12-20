@@ -36,5 +36,10 @@
   "refresh": "Refresh",
   "detail": "%1 · %2",
   "kyiv": "Kyiv time",
-  "allClear": "All groups clear"
+  "allClear": "All groups clear",
+  "mine": "My group",
+  "allGroups": "All groups",
+  "publishedTomorrow": "Tomorrow’s schedule is available",
+  "overnight": "Today → tomorrow",
+  "reminder": "Planned outage in %1 min · %2"
 }

@@ -5,11 +5,27 @@
 Click the lightbulb in the Omarchy bar to fetch Lvivoblenergo’s hourly outage
 schedule for all 12 groups. The panel shows today and tomorrow when published.
 Times are for Kyiv. The schedule describes planned outages. It does not measure
-power at any address. The widget fetches on demand and keeps the last successful
-result in memory if a refresh fails.
+power at any address.
+
+## Countdown and reminders
+
+Select your group by clicking its row or using the group picker. The bar shows
+hours and minutes until the next planned outage. It turns amber in the final
+15 minutes, then red while counting down to the scheduled end. A blue dot
+means tomorrow’s schedule is available. A question mark means the schedule
+could not be confirmed. On vertical bars, hover for countdown details.
+
+The widget checks the public schedule at startup, every 15 minutes and at
+Kyiv midnight. Opening the panel also refreshes data older than a minute.
+A desktop reminder is sent once per scheduled start and group during the
+last 15 minutes before an outage. This history resets when the shell restarts.
+Reminders pause after a failed refresh until the next successful check.
+
+Choose **My group** to see just your row and **All groups** to return.
+Adjacent outage periods across midnight count as one event.
 
 Red blocks mark planned outages. The blue line shows the current Kyiv time.
-Hover over a row for exact intervals. Stripes indicate missing information.
+Hover over an outage for its exact times and duration. Stripes indicate missing information.
 Tomorrow’s schedule continues to the right of today’s when available. Use the refresh
 button to check for updates.
 
@@ -24,7 +40,7 @@ number and confirm a result to save that group.
 ## Install
 
 Requires Omarchy Shell with bar widget support, Python 3, system timezone data,
-`curl`, and GNU `timeout`. Installation uses Omarchy's plugin manager and
+`curl`, `notify-send` (libnotify), and GNU coreutils. Installation uses Omarchy's plugin manager and
 requires no administrator privileges.
 
 ```sh
@@ -65,15 +81,16 @@ omarchy plugin remove levan.lviv-power
 ```sh
 omarchy plugin validate .
 python3 -B -m unittest
+node --test test_timeline.mjs  # Node.js is only needed for this test
 python3 fetch.py
 ```
 
 ## Data source and privacy
 
-Opening the popup makes an HTTPS request to the public Lvivoblenergo schedule
-feed. It sends no address or account information and needs no API key. The
-widget makes no background requests, and fetched schedules are held in
-memory for the current shell session.
+Background and manual refreshes request the public Lvivoblenergo schedule
+over HTTPS. They send no address, group or account information. The last
+successful response stays in memory for the current shell session. Desktop
+notifications include the selected group and outage times.
 
 Address searches send the entered search terms and selected address identifiers
 to Lvivoblenergo’s address directory when you select **Search** or press Enter.
